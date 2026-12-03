@@ -1,0 +1,86 @@
+-- team_8_ev_population_queries.sql
+-- This file contains the SELECT queries used for grading. The first five are the view queries.
+
+/* View Query 1 */
+SELECT
+  l.county,
+  r.registration_year,
+  COUNT(*) AS registrations
+FROM registration r
+JOIN location l ON r.location_id = l.location_id
+JOIN vehicle v ON r.vehicle_id = v.vehicle_id
+JOIN model mo ON v.model_id = mo.model_id
+JOIN manufacturer mf ON mo.manufacturer_id = mf.manufacturer_id
+WHERE r.registration_year >= 2020
+GROUP BY l.county, r.registration_year;
+
+/* View Query 2 */
+SELECT
+  mf.name AS manufacturer,
+  AVG(mo.electric_range) AS avg_electric_range
+FROM model mo
+JOIN manufacturer mf ON mo.manufacturer_id = mf.manufacturer_id
+WHERE mo.electric_range IS NOT NULL
+GROUP BY mf.name
+HAVING AVG(mo.electric_range) > 100;
+
+/* View Query 3 */
+SELECT
+  l.county,
+  COUNT(*) AS cafv_eligible_registrations
+FROM registration r
+JOIN location l ON r.location_id = l.location_id
+JOIN vehicle v ON r.vehicle_id = v.vehicle_id
+JOIN cafv_program c ON v.cafv_id = c.cafv_id
+WHERE c.eligibility_status LIKE 'Clean Alternative Fuel Vehicle Eligible%'
+GROUP BY l.county;
+
+/* View Query 4 */
+SELECT
+  mf.name AS manufacturer,
+  mo.model_name,
+  mo.model_year,
+  COUNT(*) AS registrations
+FROM registration r
+JOIN vehicle v ON r.vehicle_id = v.vehicle_id
+JOIN model mo ON v.model_id = mo.model_id
+JOIN manufacturer mf ON mo.manufacturer_id = mf.manufacturer_id
+WHERE mo.model_year >= 2022
+GROUP BY mf.name, mo.model_name, mo.model_year;
+
+/* View Query 5 (Subquery) */
+SELECT
+  mf.name AS manufacturer,
+  mo.model_name,
+  mo.model_year,
+  mo.electric_range
+FROM model mo
+JOIN manufacturer mf ON mo.manufacturer_id = mf.manufacturer_id
+WHERE mo.electric_range IS NOT NULL
+  AND mo.electric_range > (
+    SELECT AVG(m2.electric_range)
+    FROM model m2
+    WHERE m2.electric_range IS NOT NULL
+  );
+
+-- Extra (optional) queries beyond the required five:
+
+-- A) Utility coverage by county (JOIN + GROUP BY)
+SELECT
+  l.county,
+  eu.utility_name,
+  COUNT(*) AS locations
+FROM location l
+LEFT JOIN electric_utility eu ON l.utility_id = eu.utility_id
+GROUP BY l.county, eu.utility_name
+ORDER BY l.county, locations DESC;
+
+-- B) Count of registrations by EV type (JOIN + aggregation)
+SELECT
+  et.ev_type_name,
+  COUNT(*) AS registrations
+FROM registration r
+JOIN vehicle v ON r.vehicle_id = v.vehicle_id
+JOIN model mo ON v.model_id = mo.model_id
+JOIN ev_type et ON mo.ev_type_id = et.ev_type_id
+GROUP BY et.ev_type_name;
